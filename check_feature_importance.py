@@ -11,7 +11,9 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 # ==========================================
 # 1. 實驗設定 (與 run_generation.py 保持一致)
 # ==========================================
-ROOT_DIR = "/home/panda3/Research/CT/be_great/experiments"
+ROOT_DIR = "/home/panda3/Research/CT/GNN/GraphNarrator/Data"
+
+
 
 DATASET_META = {
     "breast_cancer": {"target": "diagnosis"},
