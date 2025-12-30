@@ -9,7 +9,7 @@ from graph_module import AdaptiveGraphConstructor, StructureLearner, GraphNarrat
 # 嘗試匯入您的 GReaT (be_great_ThresHold_hard)
 # =========================================================
 try:
-    from be_great_ThresHold_hard import GReaT
+    from be_great import GReaT
     print("✅ 成功載入 'be_great_ThresHold_hard'")
 except ImportError:
     print("⚠️ 警告：找不到 'be_great_ThresHold_hard'。請確認路徑或安裝。")

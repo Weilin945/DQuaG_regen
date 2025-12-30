@@ -11,23 +11,22 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 # ==========================================
 # 1. 實驗設定 (與 run_generation.py 保持一致)
 # ==========================================
-ROOT_DIR = "/home/panda3/Research/CT/GNN/GraphNarrator/Data"
+ROOT_DIR = "/home/panda/Research/GraphNarrator/Data"
 
 
 
 DATASET_META = {
-    "breast_cancer": {"target": "diagnosis"},
+    "parkinsons": {"target": "target"},
+    "heart_failure_clinical_records": {"target": "target"},
+    "german_credit": {"target": "target"},
+    "heart_statlog": {"target": "target"},
+    "australian_credit": {"target": "target"},
+    "breast_cancer": {"target": "target"},
     "heart_cleveland": {"target": "target"},
-    "pima_diabetes": {"target": "class"},
-    "mammographic_mass": {"target": "Severity"},
-    "ilpd": {"target": "Selector"},
-    "heart_failure_clinical_records": {"target": "DEATH_EVENT"},
-    "parkinsons": {"target": "status"},
-    "heart_statlog": {"target": "heart-disease"},
-    "german_credit": {"target": "class"},
-    "australian_credit": {"target": "A15"}
+    "pima_diabetes": {"target": "target"},
+    "mammographic_mass": {"target": "target"},
+    "ilpd": {"target": "target"},
 }
-
 # ==========================================
 # 2. 分析流程 (只算權重，不訓練)
 # ==========================================
