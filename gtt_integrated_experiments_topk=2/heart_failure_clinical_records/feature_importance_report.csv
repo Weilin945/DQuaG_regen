@@ -1,0 +1,14 @@
+Rank,Feature,Importance,Status
+1,target,10.0,Target (Fixed)
+2,time,0.333997139090399,Kept
+3,serum_creatinine,0.15012047044960264,Kept
+4,ejection_fraction,0.13574922471923356,Kept
+5,age,0.10379166398206907,Kept
+6,platelets,0.07524525924307457,Kept
+7,serum_sodium,0.07032891659394057,Kept
+8,creatinine_phosphokinase,0.05804621403174384,Kept
+9,anaemia,0.0170889598048343,Kept
+10,sex,0.014580220133679362,Kept
+11,smoking,0.014510417680292261,Kept
+12,high_blood_pressure,0.014392330284906087,Dropped
+13,diabetes,0.01214918398622481,Dropped

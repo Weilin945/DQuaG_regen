@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: heart_statlog ===
+Timestamp: 2025-12-31 03:13:15
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    14
+  - Selected Features:    12
+  - Dropped Count:        2
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         216
+  - Adaptive Max K:       8
+  - Edges Created:        1490
+  - Avg Degree:           6.90
+
+[3] Training Efficiency
+  - Total Train Time:     606.42 sec
+  - Time per Epoch:       6.0642 sec
+  - Max GPU Memory:       2483.71 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    216
+  - Total Sample Time:    45.33 sec
+  - Throughput:           4.76 rows/sec
+  - Max GPU Memory:       1036.33 MB
+
+[5] Overall
+  - Total Runtime:        656.37 sec
+==================================================

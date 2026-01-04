@@ -1,0 +1,32 @@
+Rank,Feature,Importance,Status
+1,target,10.0,Target (Fixed)
+2,worst area,0.1365254329813197,Kept
+3,worst concave points,0.12614934357530663,Kept
+4,mean concave points,0.0980377156517933,Kept
+5,worst radius,0.09551785045307913,Kept
+6,worst perimeter,0.07523089192260934,Kept
+7,mean perimeter,0.0747567698982146,Kept
+8,mean radius,0.06195395835574322,Kept
+9,mean concavity,0.05734515997321746,Kept
+10,mean area,0.053615310424128274,Kept
+11,worst concavity,0.034376350101617964,Kept
+12,area error,0.024827394678078037,Kept
+13,worst texture,0.02023310090481634,Kept
+14,worst compactness,0.01798035860544541,Kept
+15,radius error,0.015708260634760027,Kept
+16,worst smoothness,0.012257758188926993,Kept
+17,mean texture,0.011138149295592951,Kept
+18,mean compactness,0.010591044962811862,Kept
+19,worst symmetry,0.009595517032097711,Kept
+20,perimeter error,0.009341144749492696,Kept
+21,mean smoothness,0.00789901926134464,Kept
+22,texture error,0.007230291412759787,Kept
+23,compactness error,0.006056567587418863,Kept
+24,worst fractal dimension,0.005510206043669039,Kept
+25,fractal dimension error,0.004634436143465437,Kept
+26,smoothness error,0.004497479591085747,Kept
+27,symmetry error,0.004452414727869097,Kept
+28,mean fractal dimension,0.004162902747787613,Kept
+29,concavity error,0.0040597711277170385,Kept
+30,mean symmetry,0.003768431324037211,Kept
+31,concave points error,0.0025469676437938483,Kept

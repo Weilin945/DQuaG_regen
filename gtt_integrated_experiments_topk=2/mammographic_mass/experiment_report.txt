@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: mammographic_mass ===
+Timestamp: 2025-12-31 11:41:51
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    6
+  - Selected Features:    5
+  - Dropped Count:        1
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         768
+  - Adaptive Max K:       10
+  - Edges Created:        6300
+  - Avg Degree:           8.20
+
+[3] Training Efficiency
+  - Total Train Time:     1981.40 sec
+  - Time per Epoch:       19.8140 sec
+  - Max GPU Memory:       1871.26 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    768
+  - Total Sample Time:    87.47 sec
+  - Throughput:           8.78 rows/sec
+  - Max GPU Memory:       1040.43 MB
+
+[5] Overall
+  - Total Runtime:        2080.71 sec
+==================================================

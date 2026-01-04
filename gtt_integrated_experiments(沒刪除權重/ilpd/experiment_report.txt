@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: ilpd ===
+Timestamp: 2025-12-31 14:08:11
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    11
+  - Selected Features:    11
+  - Dropped Count:        0
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         466
+  - Adaptive Max K:       9
+  - Edges Created:        3619
+  - Avg Degree:           7.77
+
+[3] Training Efficiency
+  - Total Train Time:     1425.66 sec
+  - Time per Epoch:       14.2566 sec
+  - Max GPU Memory:       2329.35 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    466
+  - Total Sample Time:    65.92 sec
+  - Throughput:           7.07 rows/sec
+  - Max GPU Memory:       1029.84 MB
+
+[5] Overall
+  - Total Runtime:        1496.99 sec
+==================================================

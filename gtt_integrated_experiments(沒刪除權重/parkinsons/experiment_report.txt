@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: parkinsons ===
+Timestamp: 2025-12-31 13:34:08
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    23
+  - Selected Features:    23
+  - Dropped Count:        0
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         156
+  - Adaptive Max K:       7
+  - Edges Created:        926
+  - Avg Degree:           5.94
+
+[3] Training Efficiency
+  - Total Train Time:     1129.73 sec
+  - Time per Epoch:       11.2973 sec
+  - Max GPU Memory:       4752.69 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    156
+  - Total Sample Time:    104.98 sec
+  - Throughput:           1.49 rows/sec
+  - Max GPU Memory:       1128.74 MB
+
+[5] Overall
+  - Total Runtime:        1238.65 sec
+==================================================

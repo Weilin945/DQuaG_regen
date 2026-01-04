@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: german_credit ===
+Timestamp: 2025-12-31 03:20:54
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    21
+  - Selected Features:    17
+  - Dropped Count:        4
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         800
+  - Adaptive Max K:       10
+  - Edges Created:        6988
+  - Avg Degree:           8.73
+
+[3] Training Efficiency
+  - Total Train Time:     2030.87 sec
+  - Time per Epoch:       20.3087 sec
+  - Max GPU Memory:       3047.92 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    800
+  - Total Sample Time:    53.49 sec
+  - Throughput:           14.96 rows/sec
+  - Max GPU Memory:       1140.24 MB
+
+[5] Overall
+  - Total Runtime:        2094.95 sec
+==================================================

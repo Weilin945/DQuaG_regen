@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: heart_failure_clinical_records ===
+Timestamp: 2025-12-31 13:28:39
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    13
+  - Selected Features:    13
+  - Dropped Count:        0
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         239
+  - Adaptive Max K:       8
+  - Edges Created:        1662
+  - Avg Degree:           6.95
+
+[3] Training Efficiency
+  - Total Train Time:     916.84 sec
+  - Time per Epoch:       9.1684 sec
+  - Max GPU Memory:       2761.74 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    239
+  - Total Sample Time:    69.68 sec
+  - Throughput:           3.43 rows/sec
+  - Max GPU Memory:       1042.85 MB
+
+[5] Overall
+  - Total Runtime:        991.04 sec
+==================================================

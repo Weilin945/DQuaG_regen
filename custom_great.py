@@ -28,7 +28,7 @@ except ImportError:
         RandomConditionalColumnCallback = None
 
 # -----------------------------------------------------------------------------
-# Module 0: 自定義 Dataset (支援硬排序)
+# Module 0: 自定義 Dataset
 # -----------------------------------------------------------------------------
 class WeightedGReaTDataset(GReaTDataset):
     def set_feature_weights(self, weights):
@@ -40,7 +40,6 @@ class WeightedGReaTDataset(GReaTDataset):
     def __getitem__(self, idx):
         return super().__getitem__(idx)
 
-# [Monkey Patching] 動態修正 GReaTDataset 的行為
 def _weighted_get_shuffled_order(self, columns, weights=None):
     if hasattr(self, 'hard_sorting') and self.hard_sorting and weights:
         return sorted(columns, key=lambda x: weights.get(x, 0.0), reverse=True)
@@ -49,7 +48,6 @@ def _weighted_get_shuffled_order(self, columns, weights=None):
     return random.sample(columns, len(columns))
 
 GReaTDataset._get_shuffled_order = _weighted_get_shuffled_order
-
 
 # -----------------------------------------------------------------------------
 # Module 1: 特徵重要性分析器
@@ -73,9 +71,14 @@ class FeatureImportanceAnalyzer:
         y = df_encoded[target_col]
         
         is_cls = (df[target_col].nunique() < 50) or (df[target_col].dtype == 'object')
-        model = RandomForestClassifier(n_jobs=-1) if is_cls else RandomForestRegressor(n_jobs=-1)
-        model.fit(X, y)
         
+        # 固定 random_state=42 確保排序一致
+        if is_cls:
+            model = RandomForestClassifier(n_jobs=-1, random_state=42)
+        else:
+            model = RandomForestRegressor(n_jobs=-1, random_state=42)
+            
+        model.fit(X, y)
         importances = model.feature_importances_
         weights = dict(zip(X.columns, importances))
         weights[target_col] = 10.0 
@@ -91,7 +94,7 @@ class FeatureImportanceAnalyzer:
         return kept
 
 # -----------------------------------------------------------------------------
-# Module 2: WeightedGReaT
+# Module 2: WeightedGReaT (Guided Generation Version)
 # -----------------------------------------------------------------------------
 class WeightedGReaT(GReaT):
     def fit(self, data, column_names=None, conditional_col=None, resume_from_checkpoint=False, 
@@ -110,9 +113,17 @@ class WeightedGReaT(GReaT):
             logging.info("   [WeightedGReaT] Injecting weights...")
             great_ds.feature_weights = feature_weights 
             great_ds.hard_sorting = hard_sorting       
-            
             if hard_sorting:
                  logging.info("   [WeightedGReaT] !!! HARD SORTING ENABLED !!!")
+
+        # 儲存欄位順序模板
+        if feature_weights and hard_sorting:
+             sorted_cols = sorted(df.columns, key=lambda x: feature_weights.get(x, 0.0), reverse=True)
+             self.columns_order = [c for c in sorted_cols if c != 'graph_context']
+        else:
+             self.columns_order = [c for c in df.columns if c != 'graph_context']
+        
+        logging.info(f"   [WeightedGReaT] Columns template saved: {self.columns_order}")
 
         training_args = TrainingArguments(
             self.experiment_dir,
@@ -138,87 +149,81 @@ class WeightedGReaT(GReaT):
         great_trainer.train(resume_from_checkpoint=resume_from_checkpoint)
         return great_trainer
 
-    def _robust_convert_to_dataframe(self, generated_texts):
-        rows = []
-        # [Regex] 支援 ' is ', '=', ':'
-        pattern = re.compile(r'([a-zA-Z0-9_:()]+)\s*(?:is|=|:)\s*([^,]+)')
-        
-        for i, text in enumerate(generated_texts):
-            row = {}
-            
-            # 因為 sample 已經移除了 Context，這裡不需要再 split " | "
-            data_part = text
-            
-            matches = pattern.findall(data_part)
-            found_keys = set()
-            
-            for k, v in matches:
-                k = k.strip()
-                v = v.strip()
-                found_keys.add(k)
-                
-                v_clean = v.replace('"', '').replace("'", "").rstrip(',')
-                
-                if hasattr(self, 'valid_columns') and k in self.valid_columns:
-                    try:
-                        if v_clean.lower() == 'nan':
-                            row[k] = np.nan
-                        else:
-                            try:
-                                row[k] = float(v_clean)
-                            except ValueError:
-                                row[k] = v_clean
-                    except:
-                        row[k] = v_clean
-            
-            # [Research Debug] 只印出真的失敗的案例，且只印出資料部分
-            if "target" not in found_keys:
-                print(f"\n[⚠️ Parse Fail at {i}] Raw Content: {data_part.strip()[:150]}...")
-            
-            rows.append(row)
-            
-        return pd.DataFrame(rows)
-
     def sample(self, n_samples, start_col="", start_col_dist=None, temperature=0.7, k=100, max_length=1024, device="cuda"):
+        """
+        [Step-by-Step Guided Generation]
+        強制引導模式：系統提供 Key，模型只生成 Value。
+        徹底消除格式錯誤與空值。
+        """
         self.model.eval()
         self.model.to(device)
-        generated_data = []
         
         if start_col_dist is not None:
             if len(start_col_dist) != n_samples:
                 start_col_dist = (start_col_dist * (n_samples // len(start_col_dist) + 1))[:n_samples]
-            prompts = start_col_dist
+            current_prompts = start_col_dist
         else:
-            prompts = [start_col] * n_samples
+            current_prompts = [start_col] * n_samples
+
+        final_data = [{} for _ in range(n_samples)]
+        
+        if not hasattr(self, 'columns_order'):
+            print("[Warning] No columns_order found. Using valid_columns.")
+            self.columns_order = list(self.valid_columns)
+            if 'graph_context' in self.columns_order: self.columns_order.remove('graph_context')
+
+        logging.info(f"   [Guided Gen] Starting column-by-column generation for {len(self.columns_order)} columns...")
 
         batch_size = self.batch_size
-        with torch.no_grad():
-            for i in tqdm(range(0, n_samples, batch_size), desc="Generating"):
-                batch_prompts = prompts[i : i + batch_size]
-                inputs = self.tokenizer(batch_prompts, return_tensors="pt", padding=True, truncation=True).to(device)
+        
+        for col_index, col_name in enumerate(self.columns_order):
+            for i in tqdm(range(0, n_samples, batch_size), desc=f"Generating {col_name}", leave=False):
+                batch_indices = range(i, min(i + batch_size, n_samples))
+                batch_prompts = [current_prompts[idx] for idx in batch_indices]
                 
-                # 記錄 Input 長度，用於稍後切除
+                input_texts = []
+                for text in batch_prompts:
+                    clean_text = text.strip()
+                    if col_index == 0:
+                        if clean_text.endswith("|"):
+                            prefix = f"{clean_text} {col_name} is"
+                        else:
+                            prefix = f"{clean_text} | {col_name} is"
+                    else:
+                        prefix = f"{clean_text}, {col_name} is"
+                    input_texts.append(prefix)
+
+                inputs = self.tokenizer(input_texts, return_tensors="pt", padding=True, truncation=True).to(device)
                 input_len = inputs["input_ids"].shape[1]
-
-                output_sequences = self.model.generate(
-                    input_ids=inputs["input_ids"],
-                    attention_mask=inputs["attention_mask"],
-                    max_length=max_length,
-                    do_sample=True,
-                    temperature=temperature,
-                    top_k=k,
-                    pad_token_id=self.tokenizer.eos_token_id 
-                )
                 
-                # [Optimization] 
-                # 1. 切片：只保留新生成的 tokens (去除 Context)
-                # 2. 補頭：因為 "target is " 在 Prompt 尾端被切掉了，手動補回來給 Regex 用
+                with torch.no_grad():
+                    output_sequences = self.model.generate(
+                        input_ids=inputs["input_ids"],
+                        attention_mask=inputs["attention_mask"],
+                        max_new_tokens=10, 
+                        do_sample=True,
+                        temperature=temperature,
+                        top_k=k,
+                        pad_token_id=self.tokenizer.eos_token_id,
+                        eos_token_id=self.tokenizer.encode(",")[0] 
+                    )
+                
                 new_tokens = output_sequences[:, input_len:]
-                new_texts = self.tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
+                new_vals = self.tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
                 
-                # 補回關鍵字，確保解析器能抓到 Target
-                processed_texts = [f"target is {text}" for text in new_texts]
-                
-                generated_data.extend(processed_texts)
+                for local_idx, val_raw in enumerate(new_vals):
+                    global_idx = batch_indices[local_idx]
+                    
+                    if "," in val_raw:
+                        val_clean = val_raw.split(",")[0].strip()
+                    else:
+                        val_clean = val_raw.strip()
+                    
+                    final_data[global_idx][col_name] = val_clean
+                    current_prompts[global_idx] = f"{input_texts[local_idx]} {val_clean}"
 
-        return self._robust_convert_to_dataframe(generated_data)
+        df_result = pd.DataFrame(final_data)
+        for col in df_result.columns:
+            df_result[col] = pd.to_numeric(df_result[col], errors='ignore')
+            
+        return df_result

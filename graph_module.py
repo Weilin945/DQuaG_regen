@@ -10,9 +10,6 @@ from torch_geometric.data import Data
 from torch_geometric.nn import GATConv
 from transformers import AutoTokenizer
 
-# ==========================================
-# 1. 自適應圖建構器 (Adaptive Graph Constructor)
-# ==========================================
 class AdaptiveGraphConstructor:
     def __init__(self, min_k=2, max_k=20, alpha=1.0, metric='euclidean'):
         self.min_k = min_k
@@ -76,9 +73,6 @@ class AdaptiveGraphConstructor:
         print(f" -> 最終保留邊數: {self.last_edge_count}")
         return Data(x=x, edge_index=edge_index), df
 
-# ==========================================
-# 2. GNN 結構學習器 (Structure Learner)
-# ==========================================
 class StructureLearner(torch.nn.Module):
     def __init__(self, num_features, hidden_dim=64):
         super().__init__()
@@ -93,9 +87,6 @@ class StructureLearner(torch.nn.Module):
             return x, (edge_index_alpha, alpha)
         return x
 
-# ==========================================
-# 3. 解釋生成器 (Graph Narrator) - [Hard Cap 版]
-# ==========================================
 class GraphNarrator:
     def __init__(self, gnn_model, graph_data, raw_df, model_name='distilgpt2'):
         self.gnn = gnn_model
@@ -132,12 +123,6 @@ class GraphNarrator:
         top_indices = neighbor_weights.argsort(descending=True)[:k]
         top_neighbors = neighbors[top_indices].tolist()
         
-        # ==================================================
-        # [Nuclear Fix] 硬性上限 (Hard Token Cap)
-        # ==================================================
-        # 強制 Context 最多只能佔用 350 Tokens。
-        # DistilGPT2 上限 1024 - 350 = 674 Tokens (留給 Target 的空間)。
-        # 674 Tokens 對於 Parkinsons (19欄位) 是絕對足夠的。
         MAX_CONTEXT_TOKENS = 350
         
         neighbor_texts = []
@@ -158,19 +143,15 @@ class GraphNarrator:
                 feature_str = f"{col}={val_str}"
                 feature_cost = self._get_token_count(feature_str + " ")
                 
-                # 檢查是否超過硬性上限
                 if current_tokens + feature_cost < MAX_CONTEXT_TOKENS:
                     feats.append(feature_str)
                     current_tokens += feature_cost
                 else:
-                    # 空間滿了，停止加入特徵
-                    # feats.append("...")
                     break
             
             if feats:
                 neighbor_texts.append(f"({' '.join(feats)})")
             
-            # 只要滿了就停，不管 k 是多少
             if current_tokens >= MAX_CONTEXT_TOKENS:
                 break
         

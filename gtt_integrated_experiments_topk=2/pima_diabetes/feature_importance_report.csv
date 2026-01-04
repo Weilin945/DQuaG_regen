@@ -1,0 +1,10 @@
+Rank,Feature,Importance,Status
+1,target,10.0,Target (Fixed)
+2,Glucose,0.27950249433702684,Kept
+3,BMI,0.15165045752923006,Kept
+4,Age,0.1271676892921705,Kept
+5,DiabetesPedigreeFunction,0.11637622008579919,Kept
+6,BloodPressure,0.09208721788253531,Kept
+7,Pregnancies,0.08941723862076902,Kept
+8,SkinThickness,0.0742207931336671,Kept
+9,Insulin,0.06957788911880194,Dropped

@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: heart_cleveland ===
+Timestamp: 2025-12-31 13:29:34
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    14
+  - Selected Features:    14
+  - Dropped Count:        0
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         242
+  - Adaptive Max K:       8
+  - Edges Created:        1687
+  - Avg Degree:           6.97
+
+[3] Training Efficiency
+  - Total Train Time:     921.13 sec
+  - Time per Epoch:       9.2113 sec
+  - Max GPU Memory:       2627.16 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    242
+  - Total Sample Time:    74.83 sec
+  - Throughput:           3.23 rows/sec
+  - Max GPU Memory:       1038.53 MB
+
+[5] Overall
+  - Total Runtime:        1001.03 sec
+==================================================

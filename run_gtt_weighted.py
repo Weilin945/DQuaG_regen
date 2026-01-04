@@ -8,16 +8,11 @@ import torch
 import gc
 from tqdm import tqdm
 
-# 引入自定義模組
 from custom_great import WeightedGReaT, FeatureImportanceAnalyzer
 from graph_module import AdaptiveGraphConstructor, StructureLearner, GraphNarrator
 
-# 設定 Logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-# ==========================================
-# 0. 全域設定與種子
-# ==========================================
 def set_seed(seed=42):
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -26,16 +21,14 @@ def set_seed(seed=42):
 
 set_seed(42)
 
-# 路徑與參數設定
-ROOT_DIR = "/home/panda/Research/GraphNarrator/Data"
+ROOT_DIR = "/home/panda3/Research/CT/GNN/GraphNarrator/Data"
 OUTPUT_ROOT = os.path.join(os.path.dirname(ROOT_DIR), "gtt_integrated_experiments")
 
-DROP_PERCENTAGE = 0.20
+DROP_PERCENTAGE = 0
 BATCH_SIZE = 8
 EPOCHS = 100
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
-# [Update] 配合您正規化後的資料，統一使用 'target'
 DATASET_META = {
     "parkinsons": {"target": "target"},
     "heart_failure_clinical_records": {"target": "target"},
@@ -49,9 +42,6 @@ DATASET_META = {
     "ilpd": {"target": "target"},
 }
 
-# ==========================================
-# 1. 工具類別：效率監控器
-# ==========================================
 class EfficiencyMonitor:
     def __init__(self):
         self.start_time = None
@@ -76,9 +66,6 @@ class EfficiencyMonitor:
             return self.end_time - self.start_time
         return 0
 
-# ==========================================
-# 2. 工具函數
-# ==========================================
 def get_adaptive_k(df: pd.DataFrame) -> int:
     n_samples = len(df)
     k_log = np.log2(n_samples)
@@ -96,7 +83,8 @@ def save_combined_report(output_dir, dataset_name, stats):
         f.write("[1] Feature Selection (Drop Bottom 20%)\n")
         f.write(f"  - Original Features:    {stats['n_original']}\n")
         f.write(f"  - Selected Features:    {stats['n_selected']}\n")
-        f.write(f"  - Dropped Count:        {stats['n_dropped']}\n\n")
+        f.write(f"  - Dropped Count:        {stats['n_dropped']}\n")
+        f.write(f"  - Weight Report:        Saved to 'feature_importance_report.csv'\n\n")
         f.write("[2] Graph Structure (GNN)\n")
         f.write(f"  - Nodes (Rows):         {stats['n_rows']}\n")
         f.write(f"  - Adaptive Max K:       {stats['adaptive_k']}\n")
@@ -115,15 +103,10 @@ def save_combined_report(output_dir, dataset_name, stats):
         f.write(f"  - Total Runtime:        {stats['total_time']:.2f} sec\n")
         f.write("="*50 + "\n")
 
-# ==========================================
-# 3. 主實驗邏輯
-# ==========================================
 def run_experiment(dataset_name):
     overall_start = time.time()
     
-    # -------------------------------------------------
     # A. 準備資料
-    # -------------------------------------------------
     meta = DATASET_META.get(dataset_name)
     if not meta: 
         logging.error(f"[{dataset_name}] Metadata not found.")
@@ -144,16 +127,23 @@ def run_experiment(dataset_name):
 
     logging.info(f"[{dataset_name}] Loaded Data: {train_data.shape}")
 
-    # -------------------------------------------------
-    # Phase 1: 特徵篩選 (Drop Bottom 20%)
-    # -------------------------------------------------
+    # Phase 1: Feature Selection
     logging.info(f"[{dataset_name}] Phase 1: Feature Importance Analysis...")
-    
     all_weights = FeatureImportanceAnalyzer.get_importance(train_data, target_col)
     kept_features = FeatureImportanceAnalyzer.select_top_percent(
         all_weights, target_col, drop_percent=DROP_PERCENTAGE
     )
     
+    # [OUTPUT 1] feature_importance_report.csv
+    weight_data = []
+    sorted_features = sorted(all_weights.items(), key=lambda x: x[1], reverse=True)
+    for rank, (feat, score) in enumerate(sorted_features, 1):
+        status = "Kept" if feat in kept_features else "Dropped"
+        if feat == target_col: status = "Target (Fixed)"
+        weight_data.append({"Rank": rank, "Feature": feat, "Importance": score, "Status": status})
+    
+    pd.DataFrame(weight_data).to_csv(os.path.join(dataset_output_dir, "feature_importance_report.csv"), index=False)
+
     filtered_weights = {k: all_weights[k] for k in kept_features}
     train_data_filtered = train_data[kept_features].copy()
     
@@ -161,97 +151,60 @@ def run_experiment(dataset_name):
     n_dropped = n_original - n_selected
     logging.info(f"[{dataset_name}] Features: {n_original} -> {n_selected} (Dropped {n_dropped})")
 
-    # -------------------------------------------------
-    # Phase 2: GTT 圖結構增強 (自適應 K)
-    # -------------------------------------------------
+    # Phase 2: Graph
     adaptive_max_k = get_adaptive_k(train_data_filtered)
     adaptive_min_k = max(2, adaptive_max_k // 3)
     
-    logging.info(f"[{dataset_name}] Phase 2: Building Graph (Min K={adaptive_min_k}, Max K={adaptive_max_k})...")
-    
     graph_constructor = AdaptiveGraphConstructor(
-        min_k=adaptive_min_k,
-        max_k=adaptive_max_k,
+        min_k=adaptive_min_k, 
+        max_k=adaptive_max_k, 
         alpha=1.0
     )
-    
     graph_data, _ = graph_constructor.fit_transform(train_data_filtered)
     
     gnn = StructureLearner(num_features=graph_data.num_features)
     narrator = GraphNarrator(gnn, graph_data, train_data_filtered)
     
-    # [Hard Cap Reminder] graph_module.py 必須使用 Hard Cap 版本 (MAX 300)
     logging.info(f"[{dataset_name}] Generating Structural Prompts...")
     prompts = []
     for i in tqdm(range(len(train_data_filtered)), desc="Narrating"):
-        # top_k=1 配合 Hard Cap 邏輯
         p = narrator.generate_prompt(i, top_k=1)
         clean_p = p.replace(" | ", "").strip()
         prompts.append(clean_p)
         
-   # -------------------------------------------------
-    # Phase 3: 資料整合 (Context Injection) & 強制排序
-    # -------------------------------------------------
+    # Phase 3: Integration & Sorting
     context_col_name = "graph_context"
     train_data_filtered[context_col_name] = prompts
-    
-    # 1. 設定權重
     filtered_weights[context_col_name] = 100.0
     filtered_weights[target_col] = 99.0
     
-    logging.info(f"[{dataset_name}] Phase 3: Weights set - Context(100), Target(99)")
-
-    # 2. [CRITICAL FIX] 根據權重，直接對 DataFrame 的欄位進行實體重排
-    # 這樣無論模型內部有沒有 Hard Sorting，輸入資料本身的順序就是完美的
     sorted_cols = sorted(train_data_filtered.columns, key=lambda x: filtered_weights.get(x, 0.0), reverse=True)
     train_data_filtered = train_data_filtered[sorted_cols]
     
-    logging.info(f"[{dataset_name}] DataFrame columns reordered based on weights.")
-    logging.info(f"[{dataset_name}] First 3 cols: {train_data_filtered.columns[:3].tolist()}")
+    # [OUTPUT 2] train_with_context_preview.csv
+    train_data_filtered.to_csv(os.path.join(dataset_output_dir, "train_with_context_preview.csv"), index=False)
 
-    # 3. 儲存 Debug CSV (現在這份 CSV 的順序應該就是正確的了)
-    debug_csv_path = os.path.join(dataset_output_dir, "train_with_context_preview.csv")
-    train_data_filtered.to_csv(debug_csv_path, index=False)
-    logging.info(f"[{dataset_name}] 🔍 Debug CSV saved to: {debug_csv_path}")
-
-    # -------------------------------------------------
-    # Phase 4: Weighted GReaT 訓練
-    # -------------------------------------------------
+    # Phase 4: Training
     checkpoint_dir = os.path.join(dataset_output_dir, "checkpoint")
-    model = WeightedGReaT(
-        llm='distilgpt2',       
-        batch_size=BATCH_SIZE,           
-        epochs=EPOCHS,
-        experiment_dir=checkpoint_dir
-    )
+    model = WeightedGReaT(llm='distilgpt2', batch_size=BATCH_SIZE, epochs=EPOCHS, experiment_dir=checkpoint_dir)
     
     logging.info(f"[{dataset_name}] Phase 4: Start Weighted Training...")
-    
     train_monitor = EfficiencyMonitor()
     train_monitor.start()
-    
-    # Hard Sorting: [Context] -> [Target] -> [Features]
-    model.fit(
-        train_data_filtered, 
-        feature_weights=filtered_weights, 
-        hard_sorting=True 
-    )
-    
-    train_time = train_monitor.stop()
-    logging.info(f"[{dataset_name}] Training Done. Time: {train_time:.2f}s")
+    model.fit(train_data_filtered, feature_weights=filtered_weights, hard_sorting=True)
+    logging.info(f"[{dataset_name}] Training Done. Time: {train_monitor.stop():.2f}s")
 
     # -------------------------------------------------
-    # Phase 5: 生成 (監控效率)
+    # Phase 5: Sampling (Step-by-Step Guided Generation)
     # -------------------------------------------------
     n_synth = len(train_data)
-    logging.info(f"[{dataset_name}] Phase 5: Generating {n_synth} samples...")
+    logging.info(f"[{dataset_name}] Phase 5: Generating {n_synth} samples using Guided Generation...")
     
     seed_contexts = train_data_filtered[context_col_name].sample(n=n_synth, replace=True).tolist()
     
     sample_monitor = EfficiencyMonitor()
     sample_monitor.start()
     
-    # 稍微降低 temperature 以提高格式穩定性
     synthetic_data = model.sample(
         n_samples=n_synth, 
         start_col_dist=seed_contexts, 
@@ -261,51 +214,39 @@ def run_experiment(dataset_name):
     sample_time = sample_monitor.stop()
 
     # -------------------------------------------------
-    # [CRITICAL] 資料清洗與對齊 (No Imputation)
+    # Phase 6: Post-processing (Minimal)
     # -------------------------------------------------
-    # 1. 移除 Context
-    if context_col_name in synthetic_data.columns:
-        synthetic_data = synthetic_data.drop(columns=[context_col_name])
     
-    # 2. 獲取預期欄位 (Target + Features)
-    expected_cols = list(train_data_filtered.columns)
-    if context_col_name in expected_cols:
-        expected_cols.remove(context_col_name)
-    
-    logging.info(f"[{dataset_name}] Post-processing... Expected columns: {len(expected_cols)}")
-    
-    # 3. 過濾幻覺欄位
-    synthetic_data = synthetic_data[synthetic_data.columns.intersection(expected_cols)]
-    
-    # 4. 補齊缺失欄位 (只填 NaN)
-    for col in expected_cols:
-        if col not in synthetic_data.columns:
-            logging.warning(f"[{dataset_name}] Column '{col}' missing. Filling with NaN.")
-            synthetic_data[col] = np.nan
-            
-    # 5. 重排序
-    synthetic_data = synthetic_data[expected_cols]
-    
-    # 6. 存檔
+    # Target 整數化
+    if target_col in synthetic_data.columns:
+        synthetic_data[target_col] = pd.to_numeric(synthetic_data[target_col], errors='coerce')
+        synthetic_data = synthetic_data.dropna(subset=[target_col])
+        try:
+            synthetic_data[target_col] = synthetic_data[target_col].astype(int)
+        except:
+            pass
+
+    # 確保欄位順序與訓練集一致
+    final_cols = [c for c in train_data_filtered.columns if c != context_col_name]
+    existing_cols = [c for c in final_cols if c in synthetic_data.columns]
+    synthetic_data = synthetic_data[existing_cols]
+
+    # [OUTPUT 3] synthetic.csv
     save_path = os.path.join(dataset_output_dir, "synthetic.csv")
     synthetic_data.to_csv(save_path, index=False)
     
-    # 7. 計算 NaN 比例 (重要指標)
-    nan_ratio = synthetic_data.isnull().sum().sum() / (synthetic_data.shape[0] * synthetic_data.shape[1])
-    logging.info(f"[{dataset_name}] Synthetic data saved. Shape: {synthetic_data.shape}. NaN Ratio: {nan_ratio:.2%}")
+    cleaned_nan_ratio = synthetic_data.isnull().sum().sum() / (synthetic_data.shape[0] * synthetic_data.shape[1])
+    logging.info(f"[{dataset_name}] Final Cleaned Data: {len(synthetic_data)} rows. NaN Ratio: {cleaned_nan_ratio:.2%}")
 
-    # -------------------------------------------------
-    # Phase 6: 報告與清理
-    # -------------------------------------------------
+    # Phase 7: Reporting
     overall_time = time.time() - overall_start
-    
     n_edges = graph_constructor.last_edge_count if hasattr(graph_constructor, 'last_edge_count') else 0
     avg_degree = n_edges / len(train_data) if len(train_data) > 0 else 0
 
     stats = {
         'n_original': n_original, 'n_selected': n_selected, 'n_dropped': n_dropped,
         'n_rows': len(train_data), 'adaptive_k': adaptive_max_k, 'n_edges': n_edges, 'avg_degree': avg_degree,
-        'train_time': train_time, 'train_time_per_epoch': train_time/EPOCHS, 'train_max_gpu_mb': train_monitor.max_gpu_mem,
+        'train_time': train_monitor.duration, 'train_time_per_epoch': train_monitor.duration/EPOCHS, 'train_max_gpu_mb': train_monitor.max_gpu_mem,
         'n_generated': n_synth, 'sample_time': sample_time, 'sample_throughput': n_synth/sample_time if sample_time>0 else 0, 'sample_max_gpu_mb': sample_monitor.max_gpu_mem,
         'total_time': overall_time
     }
@@ -318,7 +259,23 @@ def run_experiment(dataset_name):
     logging.info(f"[{dataset_name}] Experiment Complete. Memory Cleaned.")
 
 if __name__ == "__main__":
-    TARGET_DATASETS = ["parkinsons"]
+    TARGET_DATASETS = [
+    
+    "parkinsons", 
+    "breast_cancer", 
+    
+    "heart_cleveland", 
+    "pima_diabetes", 
+
+    "mammographic_mass", 
+    "ilpd", 
+
+    "heart_failure_clinical_records", 
+    "german_credit", 
+
+    "heart_statlog", 
+    "australian_credit"
+]
     
     print(f"Starting Integrated GTT Experiment (Drop {DROP_PERCENTAGE*100}% + Adaptive K)...")
     

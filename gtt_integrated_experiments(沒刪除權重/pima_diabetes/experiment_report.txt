@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: pima_diabetes ===
+Timestamp: 2025-12-31 14:02:21
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    9
+  - Selected Features:    9
+  - Dropped Count:        0
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         614
+  - Adaptive Max K:       9
+  - Edges Created:        4813
+  - Avg Degree:           7.84
+
+[3] Training Efficiency
+  - Total Train Time:     1840.67 sec
+  - Time per Epoch:       18.4067 sec
+  - Max GPU Memory:       2165.16 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    614
+  - Total Sample Time:    118.52 sec
+  - Throughput:           5.18 rows/sec
+  - Max GPU Memory:       975.06 MB
+
+[5] Overall
+  - Total Runtime:        1965.84 sec
+==================================================

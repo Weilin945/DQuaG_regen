@@ -1,0 +1,7 @@
+Rank,Feature,Importance,Status
+1,target,10.0,Target (Fixed)
+2,Age,0.3272398370705602,Kept
+3,BI-RADS,0.3144747416779902,Kept
+4,Margin,0.17422981052047437,Kept
+5,Shape,0.16196392818583405,Kept
+6,Density,0.02209168254514116,Dropped

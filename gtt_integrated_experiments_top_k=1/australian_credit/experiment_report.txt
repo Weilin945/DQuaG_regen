@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: australian_credit ===
+Timestamp: 2025-12-31 03:15:37
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    15
+  - Selected Features:    13
+  - Dropped Count:        2
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         552
+  - Adaptive Max K:       9
+  - Edges Created:        4206
+  - Avg Degree:           7.62
+
+[3] Training Efficiency
+  - Total Train Time:     1560.30 sec
+  - Time per Epoch:       15.6030 sec
+  - Max GPU Memory:       2529.98 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    552
+  - Total Sample Time:    87.14 sec
+  - Throughput:           6.33 rows/sec
+  - Max GPU Memory:       1035.52 MB
+
+[5] Overall
+  - Total Runtime:        1654.85 sec
+==================================================

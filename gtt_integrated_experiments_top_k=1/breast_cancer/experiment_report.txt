@@ -1,0 +1,30 @@
+=== GTT Integrated Efficiency Report: breast_cancer ===
+Timestamp: 2025-12-31 03:42:27
+==================================================
+
+[1] Feature Selection (Drop Bottom 20%)
+  - Original Features:    31
+  - Selected Features:    25
+  - Dropped Count:        6
+  - Weight Report:        Saved to 'feature_importance_report.csv'
+
+[2] Graph Structure (GNN)
+  - Nodes (Rows):         455
+  - Adaptive Max K:       9
+  - Edges Created:        3509
+  - Avg Degree:           7.71
+
+[3] Training Efficiency
+  - Total Train Time:     782.15 sec
+  - Time per Epoch:       7.8215 sec
+  - Max GPU Memory:       4269.25 MB
+
+[4] Sampling Efficiency
+  - Generated Samples:    455
+  - Total Sample Time:    58.87 sec
+  - Throughput:           7.73 rows/sec
+  - Max GPU Memory:       1107.69 MB
+
+[5] Overall
+  - Total Runtime:        847.10 sec
+==================================================
